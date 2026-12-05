@@ -117,13 +117,47 @@ window.TF_DATA = (function () {
     }
   };
 
-  // Programme MODÈLE (proposé, pas encore validé) : chargé seulement si l'utilisateur le demande.
+  // Programme v1 (déc. 2026) : 4 séances, blocs de 5 semaines (semaine 5 allégée + tests).
+  // Champs : n nom, m muscle, s séries, r reps, rir, rest (s), t cible, why, cues (consignes)
   const PROGRAM_TEMPLATE = [
-    { name: 'Haut · Force', exos: [['Développé couché barre', 'pecs', 4, '5', 180], ['Rowing barre', 'dorsaux', 4, '6', 150], ['Développé militaire', 'epaules', 3, '6', 150], ['Tractions', 'dorsaux', 3, '6', 150], ['Curl barre EZ', 'biceps', 3, '8', 90], ['Extension poulie corde', 'triceps', 3, '10', 90]] },
-    { name: 'Bas · Force + explosivité', exos: [['Squat barre', 'quads', 4, '5', 180], ['Soulevé de terre roumain', 'ischios', 3, '6', 150], ['Box jump', 'quads', 4, '3', 90], ['Fentes bulgares', 'quads', 3, '8', 90], ['Mollets debout', 'mollets', 4, '10', 60], ['Gainage', 'abdos', 3, '45 s', 60]] },
-    { name: 'Haut · Esthétique (V)', exos: [['Développé incliné haltères', 'pecs', 3, '10', 90], ['Tirage vertical', 'dorsaux', 3, '10', 90], ['Élévations latérales', 'epaules', 4, '15', 60], ['Rowing haltère', 'dorsaux', 3, '10', 90], ['Face pull', 'epaules', 3, '15', 60], ['Curl incliné', 'biceps', 3, '12', 60], ['Dips', 'triceps', 3, '10', 90]] },
-    { name: 'Bas · Athlétique + fractionné', exos: [['Hip thrust', 'fessiers', 4, '8', 120], ['Leg curl', 'ischios', 3, '12', 75], ['Fentes marchées', 'fessiers', 3, '10', 90], ['Leg extension', 'quads', 3, '12', 75], ['Mollets assis', 'mollets', 3, '15', 60], ['Fractionné 30 s / 90 s', 'quads', 6, '1', 90]] }
+    { key: 'haut_force', name: 'Haut · Force', exos: [
+      { n: 'Développé couché barre', m: 'pecs', s: 4, r: '4-6', rir: '2', rest: 180, t: 'Pecs (sternal), triceps, épaules avant', why: 'Mouvement roi pour la force du haut du corps.', cues: 'Omoplates serrées et basses, pieds ancrés au sol. Barre qui touche le bas des pecs, coudes à environ 45°. Pousse vers le haut et légèrement vers l’arrière.' },
+      { n: 'Tractions lestées', m: 'dorsaux', s: 4, r: '4-6', rir: '2', rest: 180, t: 'Grand dorsal, biceps', why: 'Force de tirage vertical : la base d’un dos large.', cues: 'Pars bras tendus, poitrine vers la barre, sans élan. Ajoute du poids seulement si tu fais 6 propres au poids du corps.' },
+      { n: 'Développé militaire barre', m: 'epaules', s: 3, r: '5-6', rir: '2', rest: 150, t: 'Épaules (antérieur, latéral), triceps', why: 'Épaules fortes et pleines.', cues: 'Debout, fessiers et abdos serrés, pas de cambrure. La tête passe sous la barre puis revient dessous en haut.' },
+      { n: 'Rowing barre', m: 'dorsaux', s: 3, r: '6-8', rir: '2', rest: 120, t: 'Milieu du dos, grand dorsal', why: 'Épaisseur du dos, équilibre avec le développé.', cues: 'Buste à environ 45°, dos neutre. Tire la barre vers le nombril, serre les omoplates 1 seconde.' },
+      { n: 'Dips', m: 'triceps', s: 3, r: '6-8', rir: '2', rest: 120, t: 'Triceps, bas des pecs', why: 'Gros volume de triceps et bas des pecs.', cues: 'Descends jusqu’à bras à 90°, épaules basses. Lesté si plus de 10 reps au poids du corps.' },
+      { n: 'Curl barre EZ', m: 'biceps', s: 2, r: '8-10', rir: '1', rest: 75, t: 'Biceps', why: 'Entretien des bras sans fatiguer le reste.', cues: 'Coudes fixes le long du corps, pas de balancier. Descente contrôlée en 2 secondes.' }
+    ] },
+    { key: 'bas_force', name: 'Bas · Force + explosivité', exos: [
+      { n: 'Box jump', m: 'quads', s: 4, r: '3', rir: '-', rest: 90, t: 'Quadriceps, fessiers, mollets', why: 'Explosivité : réveille ton côté footballeur.', cues: 'Après l’échauffement, à chaque rep tu sautes à fond et tu atterris en douceur, genoux alignés. Redescends en marchant, pas en sautant.' },
+      { n: 'Squat barre', m: 'quads', s: 4, r: '4-6', rir: '2', rest: 180, t: 'Quadriceps, fessiers', why: 'Force de base des jambes.', cues: 'Gaine-toi (grande inspiration bloquée). Genoux dans l’axe des pieds, descends au moins cuisses parallèles, dos neutre.' },
+      { n: 'Soulevé de terre roumain', m: 'ischios', s: 3, r: '6-8', rir: '2', rest: 150, t: 'Ischios, fessiers, lombaires', why: 'Ischios solides : protège les genoux en course.', cues: 'Genoux légèrement fléchis et fixes. Pousse les fesses en arrière, barre collée aux cuisses, descends jusqu’à sentir l’étirement des ischios.' },
+      { n: 'Fentes bulgares', m: 'quads', s: 3, r: '6-8 / jambe', rir: '2', rest: 90, t: 'Quadriceps, fessiers', why: 'Travail unilatéral : corrige les déséquilibres.', cues: 'Pied arrière sur le banc. Descends droit, le genou avant ne rentre pas vers l’intérieur.' },
+      { n: 'Mollets debout', m: 'mollets', s: 3, r: '8-10', rir: '1', rest: 60, t: 'Gastrocnémiens', why: 'Ressort de la foulée.', cues: 'Amplitude complète : pause 1 s en bas étiré et 1 s en haut.' },
+      { n: 'Relevé de jambes suspendu', m: 'abdos', s: 3, r: '8-12', rir: '1', rest: 60, t: 'Abdos (bas)', why: 'Gainage et abdos visibles.', cues: 'Enroule le bassin vers le haut, sans balancer. Genoux pliés si trop dur.' }
+    ] },
+    { key: 'haut_v', name: 'Haut · Esthétique (V)', exos: [
+      { n: 'Développé incliné haltères', m: 'pecs', s: 3, r: '8-10', rir: '1-2', rest: 120, t: 'Haut des pecs (claviculaire)', why: 'Le haut des pecs remplit le torse.', cues: 'Banc à 30°. Coudes un peu rentrés, haltères qui descendent au niveau du haut des pecs.' },
+      { n: 'Tirage vertical prise large', m: 'dorsaux', s: 3, r: '10-12', rir: '1-2', rest: 90, t: 'Grand dorsal (largeur)', why: 'Élargit le dos : forme en V.', cues: 'Poitrine sortie, tire la barre vers le haut des pecs en pensant « coudes vers les hanches ».' },
+      { n: 'Élévations latérales', m: 'epaules', s: 4, r: '12-15', rir: '1', rest: 60, t: 'Épaules (latéral)', why: 'La largeur d’épaules, clé du V.', cues: 'Charge légère, buste un peu penché. Monte jusqu’à l’horizontale, coudes légèrement pliés, sans élan.' },
+      { n: 'Rowing haltère', m: 'dorsaux', s: 3, r: '10-12', rir: '1-2', rest: 90, t: 'Grand dorsal, milieu du dos', why: 'Volume de dos, un côté à la fois.', cues: 'Main et genou sur le banc, dos plat. Tire le coude vers la hanche.' },
+      { n: 'Écarté poulie basse vers le haut', m: 'pecs', s: 3, r: '12-15', rir: '1', rest: 60, t: 'Haut des pecs', why: 'Finition du haut des pecs.', cues: 'Bras légèrement fléchis, ramène les mains vers le haut et le centre, serre 1 s.' },
+      { n: 'Face pull', m: 'epaules', s: 3, r: '15', rir: '1', rest: 60, t: 'Épaules (postérieur), trapèzes', why: 'Posture et santé des épaules.', cues: 'Corde au niveau du visage, tire vers les yeux en écartant les mains, coudes hauts.' },
+      { n: 'Curl incliné haltères', m: 'biceps', s: 3, r: '10-12', rir: '1', rest: 60, t: 'Biceps (chef long)', why: 'Le « pic » du biceps.', cues: 'Banc à 45°, bras qui pendent derrière le corps. Monte sans avancer les coudes.' },
+      { n: 'Extension poulie corde', m: 'triceps', s: 3, r: '10-12', rir: '1', rest: 60, t: 'Triceps', why: 'Le triceps fait 2/3 du bras.', cues: 'Coudes collés au corps, écarte la corde en bas, contrôle la remontée.' }
+    ] },
+    { key: 'bas_ath', name: 'Bas · Athlétique + gainage', exos: [
+      { n: 'Sprints courts 20 m', m: 'quads', s: 6, r: '1', rir: '-', rest: 90, t: 'Ischios, fessiers, mollets', why: 'Vitesse et puissance, comme au foot.', cues: 'Après un vrai échauffement (10 min). Accélération progressive les 2 premiers, puis 90 % maximum. Récupère complètement entre chaque.' },
+      { n: 'Hip thrust', m: 'fessiers', s: 4, r: '6-8', rir: '2', rest: 120, t: 'Grand fessier', why: 'Moteur du sprint et du saut.', cues: 'Haut du dos sur le banc, menton rentré. Monte jusqu’à l’alignement épaules-hanches-genoux et serre les fessiers 1 s.' },
+      { n: 'Fentes marchées haltères', m: 'fessiers', s: 3, r: '10 / jambe', rir: '2', rest: 90, t: 'Fessiers, quadriceps', why: 'Force unilatérale et stabilité.', cues: 'Grands pas, buste droit, le genou arrière frôle le sol.' },
+      { n: 'Leg curl', m: 'ischios', s: 3, r: '10-12', rir: '1', rest: 75, t: 'Ischios', why: 'Prévention des blessures aux ischios.', cues: 'Contrôle la descente en 3 secondes.' },
+      { n: 'Mollets assis', m: 'mollets', s: 3, r: '12-15', rir: '1', rest: 60, t: 'Soléaire', why: 'Endurance des mollets pour la course.', cues: 'Pause 1 s en bas et 1 s en haut.' },
+      { n: 'Pallof press', m: 'obliques', s: 3, r: '10 / côté', rir: '1', rest: 60, t: 'Obliques, gainage', why: 'Gainage anti-rotation : tronc solide.', cues: 'De profil à la poulie, pousse les mains devant toi sans laisser le buste tourner.' },
+      { n: 'Fractionné 10 × 30 s / 60 s', m: 'quads', s: 1, r: '10 tours', rir: '-', rest: 0, t: 'Cardio', why: 'Brûle des calories et améliore le cardio sans abîmer le muscle.', cues: 'Vélo, rameur ou tapis : 30 s vite (8/10) puis 60 s lent. 15 min au total.' }
+    ] }
   ];
+  // Semaine type : 3 séances en semaine + 1 le week-end + footing. Index 0 = lundi.
+  const WEEK_TEMPLATE = { 0: ['haut_force'], 1: ['bas_force'], 2: [], 3: ['haut_v'], 4: [], 5: ['bas_ath'], 6: ['footing'] };
 
   // kcal, P, G, L pour 100 g cru ; cook = poids cuit / poids cru ; unit = poids d'une unité (g) si pertinent
   const FOODS = {
@@ -174,5 +208,5 @@ window.TF_DATA = (function () {
     { id: 'photo', name: '1re photo', test: (s, c) => c.photos >= 1 }
   ];
 
-  return { MUSCLES, PROGRAM_TEMPLATE, FOODS, MEAL_PLAN, LEVELS, BADGES };
+  return { MUSCLES, PROGRAM_TEMPLATE, WEEK_TEMPLATE, FOODS, MEAL_PLAN, LEVELS, BADGES };
 })();
