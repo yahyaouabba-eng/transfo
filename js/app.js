@@ -41,7 +41,7 @@
   function blank() {
     return {
       v: 1,
-      settings: { kcal: 2200, p: 170, g: 220, l: 70, steps: 8000, bed: '23:30', name: '' },
+      settings: { kcal: 2100, p: 170, g: 230, l: 60, steps: 8000, bed: '23:30', name: '' },
       program: [],
       week: { 0: { t: 'repos' }, 1: { t: 'repos' }, 2: { t: 'repos' }, 3: { t: 'repos' }, 4: { t: 'repos' }, 5: { t: 'footing' }, 6: { t: 'repos' } },
       meals: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
@@ -271,7 +271,7 @@
       '<div class="days">' + DAYS.map((n, i) => '<button class="' + (i === sd ? 'on ' : '') + (i === wd(new Date()) ? 'today' : '') + '" data-a="nday" data-d="' + i + '" aria-label="' + DAYS_LONG[i] + '">' + n[0] + '</button>').join('') + '</div>' +
       '<div class="card col"><div class="top"><span class="lab">' + (isToday ? 'Mangé aujourd’hui' : 'Prévu ' + DAYS_LONG[sd].toLowerCase()) + '</span><span><b class="h" style="font-size:22px">' + fmt(show.kcal) + '</b><span class="mut small"> / ' + fmt(S.settings.kcal) + ' kcal</span></span></div>' +
       bar('Protéines', 'p', '#C6F432', 'g') + bar('Glucides', 'g', '#5AB0FF', 'g') + bar('Lipides', 'l', '#FF8A3D', 'g') + '</div>' +
-      (meals.length ? '' : '<div class="card col"><div class="mut">Aucun repas prévu ce jour. Ajoute tes repas (ex. riz + poulet + légumes) : les quantités servent aussi à la liste de courses.</div></div>') +
+      (meals.length ? '' : '<div class="card col"><div class="mut">Aucun repas prévu ce jour.</div><button class="btn main full" data-a="loadMealPlan">Charger mon plan repas (semaine type)</button></div>') +
       meals.map((m) => {
         const t = macros(m.items); const done = isToday && d.eaten[m.id];
         return '<div class="card col" style="' + (done ? 'border-color:var(--lime);background:#141A0D' : '') + '"><div class="top"><button style="background:none;border:0;padding:0;text-align:left" data-a="editMeal" data-id="' + m.id + '"><h2>' + esc(m.name) + '</h2><span class="mut small">' + esc(m.time || '') + ' · ' + fmt(t.kcal) + ' kcal · ' + fmt(t.p) + ' g P</span></button>' +
@@ -302,6 +302,7 @@
     }).join('');
     return '<main><h1>Nutrition</h1>' + seg('semaine') +
       '<div class="card row"><span class="grow"><span class="lab">Moyenne / jour planifié</span><b class="h" style="display:block;font-size:22px;margin-top:4px">' + (nd ? fmt(sum / nd) : '—') + ' <span class="mut small">/ ' + fmt(S.settings.kcal) + ' kcal</span></b></span><a href="#/courses" class="btn sm" style="color:var(--txt)">' + ico('cart', 18) + 'Courses</a></div>' +
+      '<button class="btn ' + (nd ? 'ghost' : 'main') + ' full" data-a="loadMealPlan">' + (nd ? 'Recharger le plan repas type' : 'Charger mon plan repas (semaine type)') + '</button>' +
       cards + '</main>';
   }
 
@@ -478,6 +479,14 @@
       S.live = null; save(); location.hash = '#/today'; render(); toast(exos.length ? 'Séance terminée · +50 XP' : 'Séance vide, rien enregistré');
     },
     abort() { if (confirm('Abandonner la séance en cours ? Les séries ne seront pas enregistrées.')) { S.live = null; save(); render(); } },
+    loadMealPlan() {
+      const has = Object.values(S.meals).some((a) => a && a.length);
+      if (has && !confirm('Remplacer tous tes repas actuels par le plan type ?')) return;
+      S.meals = {}; D.MEAL_PLAN.forEach((d, i) => { S.meals[i] = d.map((m) => ({ id: uid(), name: m.name, time: m.time, items: m.items.map((x) => ({ food: x.food, g: x.g })) })); });
+      Object.assign(S.settings, { kcal: 2100, p: 170, g: 230, l: 60 });
+      save(); render(); toast('Plan repas chargé · courses prêtes');
+    },
+    stockOut(el) { const k = 'f:' + el.dataset.f; S.shopping.out[k] = !S.shopping.out[k]; save(); closeSheet(); render(); toast(S.shopping.out[k] ? 'Ajouté aux courses à racheter' : 'Remis en stock'); },
     openDay(el) { S.ui.nday = +el.dataset.d; save(); location.hash = '#/nutrition'; },
     nday(el) { S.ui.nday = +el.dataset.d; save(); render(); },
     eat(el) { const d = day(); d.eaten[el.dataset.id] = !d.eaten[el.dataset.id]; save(); render(); if (d.eaten[el.dataset.id]) toast('+15 XP'); },
@@ -487,7 +496,7 @@
     delMeal(el) { S.meals[el.dataset.d] = S.meals[el.dataset.d].filter((m) => m.id !== el.dataset.id); save(); closeSheet(); render(); },
     copyDay(el) { const from = +el.dataset.d; sheet('<h2>Copier ' + DAYS_LONG[from].toLowerCase() + ' vers…</h2><form class="col" data-f="copyDay" data-d="' + from + '"><div class="chips">' + DAYS_LONG.map((n, i) => i === from ? '' : '<label class="chip" style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" name="d" value="' + i + '" style="width:18px;height:18px">' + n + '</label>').join('') + '</div><div class="mut small">Remplace les repas des jours cochés.</div><button class="btn main full">Copier</button></form>'); },
     customFood() { sheet('<h2>Nouvel aliment</h2><form class="col" data-f="food"><label class="lab" for="fn">Nom</label><input id="fn" name="name" required><span class="lab">Pour 100 g cru</span><div class="grid2"><input name="kcal" inputmode="decimal" placeholder="kcal" aria-label="kcal"><input name="p" inputmode="decimal" placeholder="Protéines g" aria-label="Protéines"><input name="g" inputmode="decimal" placeholder="Glucides g" aria-label="Glucides"><input name="l" inputmode="decimal" placeholder="Lipides g" aria-label="Lipides"></div><label class="lab" for="fc">Poids cuit / cru (1 si pas de cuisson)</label><input id="fc" name="cook" inputmode="decimal" value="1"><button class="btn main full">Créer</button></form>'); },
-    foodInfo(el) { const f = foods()[el.dataset.f]; if (!f) return; sheet('<h2>' + esc(f.name) + '</h2><div class="mut">' + esc(f.ben || '') + '</div><div class="grid2"><div class="card"><div class="lab">Pour 100 g cru</div><b class="h" style="font-size:22px">' + fmt(f.kcal) + ' kcal</b><div class="small mut">P ' + fmt(f.p, 1) + ' · G ' + fmt(f.g, 1) + ' · L ' + fmt(f.l, 1) + '</div></div><div class="card"><div class="lab">Cuisson</div><b class="h" style="font-size:22px">' + (f.cook === 1 ? '—' : '×' + fmt(f.cook, 2)) + '</b><div class="small mut">' + (f.cook > 1 ? 'absorbe de l’eau' : f.cook < 1 ? 'perd de l’eau' : 'pas de cuisson') + '</div></div></div><div class="mut small">Valeurs moyennes indicatives (tables nutritionnelles). Pèse de préférence cru.</div>'); },
+    foodInfo(el) { const f = foods()[el.dataset.f]; if (!f) return; sheet('<h2>' + esc(f.name) + '</h2><div class="mut">' + esc(f.ben || '') + '</div><div class="grid2"><div class="card"><div class="lab">Pour 100 g cru</div><b class="h" style="font-size:22px">' + fmt(f.kcal) + ' kcal</b><div class="small mut">P ' + fmt(f.p, 1) + ' · G ' + fmt(f.g, 1) + ' · L ' + fmt(f.l, 1) + '</div></div><div class="card"><div class="lab">Cuisson</div><b class="h" style="font-size:22px">' + (f.cook === 1 ? '—' : '×' + fmt(f.cook, 2)) + '</b><div class="small mut">' + (f.cook > 1 ? 'absorbe de l’eau' : f.cook < 1 ? 'perd de l’eau' : 'pas de cuisson') + '</div></div></div><div class="mut small">Valeurs moyennes indicatives (tables nutritionnelles). Pèse de préférence cru.</div>' + (S.shopping.out['f:' + el.dataset.f] ? '<button class="btn full" data-a="stockOut" data-f="' + esc(el.dataset.f) + '">Remettre en stock</button>' : '<button class="btn full" style="background:var(--orange);color:#0B0C0F" data-a="stockOut" data-f="' + esc(el.dataset.f) + '">' + ico('cart', 18) + 'Il n’y en a plus · à racheter</button>')); },
     toggleOut(el) { const k = el.dataset.k; S.shopping.out[k] = !S.shopping.out[k]; save(); render(); },
     delManual(el) { S.shopping.manual = S.shopping.manual.filter((m) => m.id !== el.dataset.id); delete S.shopping.out['m:' + el.dataset.id]; save(); render(); },
     shopDone() { S.shopping.out = {}; S.shopping.lastDone = today(); save(); render(); toast('Courses faites · +20 XP'); const d = day(); d.sets = (d.sets || 0) + 4; save(); },
