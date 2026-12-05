@@ -153,7 +153,7 @@
     const sess = plan.t === 'seance' ? S.program.find((p) => p.id === plan.id) : null;
     const pct = Math.round(sc.n / 4 * 100);
     const circ = 2 * Math.PI * 94;
-    const seanceSub = plan.t === 'repos' ? 'Repos' : plan.t === 'footing' ? (d.seance ? 'Fait' : 'Footing Z2') : sess ? (d.seance ? 'Faite' : sess.name) : 'À planifier';
+    const seanceSub = plan.t === 'repos' ? 'Repos' : plan.t === 'footing' ? (d.seance ? 'Fait · touche pour annuler' : '30-40 min tranquille') : sess ? (d.seance ? 'Faite · touche pour annuler' : sess.name) : 'À planifier';
     const tiles = [
       ['meals', 'food', 'Repas', sc.mealsCount ? sc.eaten + ' / ' + sc.mealsCount : 'Plan à créer', sc.parts[0]],
       ['seance', 'gym', plan.t === 'footing' ? 'Footing' : 'Séance', seanceSub, sc.parts[1]],
@@ -164,7 +164,7 @@
     const shopDue = wd(new Date()) === Number(S.shopping.day) && S.shopping.lastDone !== k;
     let cta = '';
     if (plan.t === 'seance' && !d.seance) cta = '<a href="#/seance" class="btn main big fab">Go séance</a>';
-    else if (plan.t === 'footing' && !d.seance) cta = '<button class="btn main big fab" data-a="footingDone">Footing fait</button>';
+    else if (plan.t === 'footing' && !d.seance) cta = '<button class="btn main big fab" data-a="footingInfo">Voir mon footing du jour</button>';
     return '<main>' +
       '<div class="top"><div><div class="lab">' + DAYS_LONG[w] + ' ' + new Date().getDate() + '</div><h1>Aujourd’hui</h1></div>' +
       '<div class="row" style="gap:8px"><a href="#/planning" class="icon-btn" aria-label="Planning de la semaine">' + ico('cal', 22) + '</a><button class="icon-btn" data-a="settings" aria-label="Réglages">' + ico('gear', 22) + '</button></div></div>' +
@@ -213,7 +213,7 @@
     const rows = DAYS_LONG.map((n, i) => {
       const p = S.week[i] || { t: 'repos' };
       const s = p.t === 'seance' ? S.program.find((x) => x.id === p.id) : null;
-      const label = p.t === 'repos' ? 'Repos' : p.t === 'footing' ? 'Footing Z2' : s ? s.name : 'Séance à choisir';
+      const label = p.t === 'repos' ? 'Repos' : p.t === 'footing' ? 'Footing Z2 · 30-40 min' : s ? s.name : 'Séance à choisir';
       const col = p.t === 'repos' ? '#525866' : p.t === 'footing' ? '#B98CFF' : '#C6F432';
       return '<button class="card row" data-a="editDay" data-d="' + i + '" style="text-align:left;padding:12px 14px;' + (i === t ? 'border:2px solid var(--lime)' : '') + '"><span style="width:44px;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:28px;height:28px;border-radius:50%;border:3px solid ' + col + (i === t ? ';background:' + col : '') + '"></span><span class="lab">' + DAYS[i] + '</span></span><span class="grow"><b style="display:block">' + esc(label) + '</b>' + (s ? '<span class="mut small">' + s.exos.length + ' exercices</span>' : '') + '</span>' + (i === t ? '<span class="pill lime">Aujourd’hui</span>' : '') + '</button>';
     }).join('');
@@ -419,11 +419,32 @@
     tile(el) {
       const k = el.dataset.k, d = day();
       if (k === 'meals') location.hash = '#/nutrition';
-      else if (k === 'seance') { const p = S.week[wd(new Date())] || {}; if (p.t === 'footing') A.footingDone(); else if (p.t === 'repos') toast('Jour de repos : récupère bien.'); else location.hash = '#/seance'; }
+      else if (k === 'seance') {
+        const p = S.week[wd(new Date())] || {};
+        if (p.t === 'footing') A.footingInfo();
+        else if (p.t === 'repos') sheet('<h2>Jour de repos</h2><div class="col small" style="line-height:1.6"><div><b>Objectif :</b> récupérer pour progresser.</div><div><b>Bouge quand même :</b> vise tes ' + fmt(S.settings.steps) + ' pas (marche, escaliers).</div><div><b>Option :</b> 10 min de mobilité (hanches, épaules, chevilles).</div><div><b>Nutrition :</b> même plan repas, garde tes protéines.</div></div><button class="btn full" data-a="closeSheet">OK</button>');
+        else if (d.seance) sheet('<h2>Séance faite</h2><div class="mut">Tu l’as validée par erreur ?</div><button class="btn full" style="background:var(--orange);color:#0B0C0F" data-a="undoSeance">Annuler : pas encore faite</button><button class="btn full ghost" data-a="closeSheet">Garder</button>');
+        else location.hash = '#/seance';
+      }
       else if (k === 'steps') sheet('<h2>Pas du jour</h2><form class="col" data-f="steps"><label class="lab" for="st">Nombre de pas (app Santé)</label><input id="st" name="steps" inputmode="numeric" value="' + (d.steps || '') + '"><button class="btn main full">Enregistrer</button></form>');
       else if (k === 'sleep') { d.sleep = !d.sleep; save(); render(); if (d.sleep) toast('+20 XP · bien joué'); }
     },
-    footingDone() { const d = day(); d.seance = true; save(); render(); toast('Footing validé · +50 XP'); },
+    footingDone() { const d = day(); d.seance = true; save(); closeSheet(); render(); toast('Footing validé · +50 XP'); },
+    undoSeance() { const d = day(); d.seance = false; save(); closeSheet(); render(); toast('Annulé'); },
+    closeSheet() { closeSheet(); },
+    footingInfo() {
+      const d = day();
+      sheet('<h2>Footing de reprise</h2>' +
+        '<div class="grid2"><div class="card" style="padding:12px"><div class="lab">Durée</div><b class="h" style="font-size:20px">30-40 min</b></div><div class="card" style="padding:12px"><div class="lab">Intensité</div><b class="h" style="font-size:20px">Facile (Z2)</b></div></div>' +
+        '<div class="col small" style="gap:8px;line-height:1.55">' +
+        '<div><b>Quand :</b> le week-end, de préférence le matin ou en fin d’après-midi.</div>' +
+        '<div><b>Allure :</b> tu dois pouvoir parler en phrases complètes. Si tu es essoufflé, ralentis ou marche.</div>' +
+        '<div><b>Déroulé :</b> 5 min de marche rapide, puis la course, puis 5 min de marche pour finir.</div>' +
+        '<div><b>Semaines 1-2 :</b> 25-30 min en alternant 4 min de course / 1 min de marche si besoin.</div>' +
+        '<div><b>Ensuite :</b> course continue 30 min, puis jusqu’à 40 min.</div>' +
+        '<div><b>Stop si :</b> douleur au genou, au tibia ou au tendon d’Achille.</div></div>' +
+        (d.seance ? '<button class="btn full" style="background:var(--orange);color:#0B0C0F" data-a="undoSeance">Annuler : pas encore fait</button>' : '<button class="btn main full" data-a="footingDone">J’ai fait mon footing · +50 XP</button>'));
+    },
     settings: settingsSheet,
     view(el) { S.ui.view = el.dataset.v; if (S.ui.muscle && !(el.dataset.v === 'back' ? B.BACK_KEYS : B.FRONT_KEYS).includes(S.ui.muscle)) S.ui.muscle = null; save(); render(); },
     muscle(el) { S.ui.muscle = el.dataset.m; save(); render(); },
