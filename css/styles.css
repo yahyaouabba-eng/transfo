@@ -85,3 +85,6 @@ nav.tabs a.center .c{width:60px;height:60px;border-radius:50%;background:var(--l
 .scale button{width:40px;height:40px;border-radius:12px;border:0;background:var(--line);color:var(--mut);font-weight:700}
 .scale button.on{background:var(--lime);color:#0B0C0F}
 .sr{position:absolute;left:-9999px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:11px;color:var(--mut);font-weight:700;font-size:15px}
+.seg a.on{background:var(--lime);color:#0B0C0F}

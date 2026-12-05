@@ -140,7 +140,7 @@
     const r = route();
     const t = [['today', 'home', 'Aujourd’hui'], ['corps', 'body', 'Corps'], ['seance', 'gym', 'Séance'], ['nutrition', 'food', 'Nutrition'], ['suivi', 'chart', 'Suivi']];
     return '<nav class="tabs" aria-label="Navigation principale">' + t.map(([id, ic, l]) => {
-      const on = r === id || (id === 'corps' && r === 'muscles') || (id === 'nutrition' && r === 'courses') || (id === 'today' && r === 'planning');
+      const on = r === id || (id === 'corps' && r === 'muscles') || (id === 'nutrition' && (r === 'courses' || r === 'semaine')) || (id === 'today' && r === 'planning');
       if (id === 'seance') return '<a href="#/seance" class="center"' + (on ? ' aria-current="page"' : '') + '><span class="c">' + ico(ic, 28) + '</span>Séance</a>';
       return '<a href="#/' + id + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + ico(ic) + '<span>' + l + '</span></a>';
     }).join('') + '</nav>';
@@ -169,9 +169,9 @@
       '<div class="top"><div><div class="lab">' + DAYS_LONG[w] + ' ' + new Date().getDate() + '</div><h1>Aujourd’hui</h1></div>' +
       '<div class="row" style="gap:8px"><a href="#/planning" class="icon-btn" aria-label="Planning de la semaine">' + ico('cal', 22) + '</a><button class="icon-btn" data-a="settings" aria-label="Réglages">' + ico('gear', 22) + '</button></div></div>' +
       ((toBuy || shopDue) ? '<a href="#/courses" class="banner">' + ico('cart', 26) + '<span class="grow"><b style="display:block">' + (shopDue ? 'Jour de courses' : 'Courses') + '</b><span class="small">' + toBuy + ' article' + (toBuy > 1 ? 's' : '') + ' à racheter</span></span></a>' : '') +
-      '<div class="ring"><svg width="220" height="220" viewBox="0 0 220 220" role="img" aria-label="Journée réussie à ' + pct + ' %"><circle cx="110" cy="110" r="94" stroke="#1B1E25" stroke-width="18" fill="none"/><circle cx="110" cy="110" r="94" stroke="#C6F432" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="' + (circ * sc.n / 4).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 110 110)" style="transition:stroke-dasharray .5s"/><text x="110" y="112" text-anchor="middle" fill="#F2F3F5" font-size="54" font-weight="700" font-family="Space Grotesk, sans-serif">' + pct + '%</text><text x="110" y="142" text-anchor="middle" fill="#9AA0AA" font-size="15" font-family="Inter, sans-serif">+' + sc.xp + ' XP</text></svg>' +
+      '<div class="ring"><svg width="220" height="220" viewBox="0 0 220 220" role="img" aria-label="Journée réussie à ' + pct + ' %"><circle cx="110" cy="110" r="94" stroke="#1B1E25" stroke-width="18" fill="none"/><circle cx="110" cy="110" r="94" stroke="#C6F432" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="' + (circ * sc.n / 4).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 110 110)" style="transition:stroke-dasharray .5s" opacity="' + (sc.n ? 1 : 0) + '"/><text x="110" y="112" text-anchor="middle" fill="#F2F3F5" font-size="54" font-weight="700" font-family="Space Grotesk, sans-serif">' + pct + '%</text><text x="110" y="142" text-anchor="middle" fill="#9AA0AA" font-size="15" font-family="Inter, sans-serif">+' + sc.xp + ' XP</text></svg>' +
       '<div class="row" style="gap:8px"><span class="pill lime">Niv. ' + st.lvl + '</span><span class="row" style="gap:4px;color:#FFB37A;font-weight:700">' + ico('flame', 20) + st.streak + ' jour' + (st.streak > 1 ? 's' : '') + '</span></div></div>' +
-      '<div class="tiles">' + tiles.map(([a, ic, n, sub, ok]) => '<button class="tile' + (ok ? ' done' : '') + '" data-a="tile" data-k="' + a + '"><span class="ic">' + ico(ok ? 'check' : ic, 26) + '</span><b>' + n + '</b><span>' + esc(sub) + '</span></button>').join('') + '</div>' +
+      '<div class="grid2"><a href="#/semaine" class="btn" style="color:var(--txt)">' + ico('food', 18) + 'Mes repas</a><a href="#/courses" class="btn" style="color:var(--txt)">' + ico('cart', 18) + 'Courses' + (toBuy ? ' (' + toBuy + ')' : '') + '</a></div>' + '<div class="tiles">' + tiles.map(([a, ic, n, sub, ok]) => '<button class="tile' + (ok ? ' done' : '') + '" data-a="tile" data-k="' + a + '"><span class="ic">' + ico(ok ? 'check' : ic, 26) + '</span><b>' + n + '</b><span>' + esc(sub) + '</span></button>').join('') + '</div>' +
       '</main>' + cta;
   }
 
@@ -267,7 +267,7 @@
     meals.forEach((m) => { const t = macros(m.items); ['kcal', 'p', 'g', 'l'].forEach((k) => { tot[k] += t[k]; if (isToday && d.eaten[m.id]) eat[k] += t[k]; }); });
     const show = isToday ? eat : tot;
     const bar = (lab, k, col, unit) => '<div><div class="top small"><b>' + lab + '</b><span class="mut">' + fmt(show[k]) + ' / ' + fmt(S.settings[k]) + ' ' + unit + '</span></div><div class="bar" style="margin-top:6px"><i style="width:' + Math.min(100, show[k] / S.settings[k] * 100) + '%;background:' + col + '"></i></div></div>';
-    return '<main><div class="top"><h1>Nutrition</h1><a href="#/courses" class="pill or">' + ico('cart', 16) + 'Courses</a></div>' +
+    return '<main><h1>Nutrition</h1>' + seg('nutrition') +
       '<div class="days">' + DAYS.map((n, i) => '<button class="' + (i === sd ? 'on ' : '') + (i === wd(new Date()) ? 'today' : '') + '" data-a="nday" data-d="' + i + '" aria-label="' + DAYS_LONG[i] + '">' + n[0] + '</button>').join('') + '</div>' +
       '<div class="card col"><div class="top"><span class="lab">' + (isToday ? 'Mangé aujourd’hui' : 'Prévu ' + DAYS_LONG[sd].toLowerCase()) + '</span><span><b class="h" style="font-size:22px">' + fmt(show.kcal) + '</b><span class="mut small"> / ' + fmt(S.settings.kcal) + ' kcal</span></span></div>' +
       bar('Protéines', 'p', '#C6F432', 'g') + bar('Glucides', 'g', '#5AB0FF', 'g') + bar('Lipides', 'l', '#FF8A3D', 'g') + '</div>' +
@@ -281,6 +281,28 @@
       }).join('') +
       '<div class="row"><button class="btn full" data-a="newMeal" data-d="' + sd + '">' + ico('plus', 18) + 'Ajouter un repas</button>' + (meals.length ? '<button class="btn" data-a="copyDay" data-d="' + sd + '">Copier vers…</button>' : '') + '</div>' +
       '</main>';
+  }
+
+  function seg(active) {
+    const n = Object.values(S.shopping.out).filter(Boolean).length;
+    return '<div class="seg" role="tablist">' + [['nutrition', 'Jour'], ['semaine', 'Semaine'], ['courses', 'Courses' + (n ? ' <span class="pill or" style="padding:2px 7px;font-size:11px">' + n + '</span>' : '')]].map(([r, l]) => '<a href="#/' + r + '" role="tab"' + (r === active ? ' class="on" aria-selected="true"' : '') + '>' + l + '</a>').join('') + '</div>';
+  }
+
+  /* ---------- écran : Semaine repas ---------- */
+  function vSemaine() {
+    const F = foods(), t = wd(new Date());
+    let sum = 0, nd = 0;
+    const cards = DAYS_LONG.map((n, i) => {
+      const meals = S.meals[i] || [];
+      const tot = meals.reduce((a, m) => { const x = macros(m.items); a.kcal += x.kcal; a.p += x.p; return a; }, { kcal: 0, p: 0 });
+      if (meals.length) { sum += tot.kcal; nd++; }
+      return '<div class="card col" style="gap:8px;' + (i === t ? 'border:2px solid var(--lime)' : '') + '"><button class="top" style="background:none;border:0;padding:0;text-align:left;width:100%" data-a="openDay" data-d="' + i + '"><span><b class="h" style="font-size:18px">' + n + '</b>' + (i === t ? ' <span class="pill lime" style="margin-left:6px">Aujourd’hui</span>' : '') + '</span><span class="mut small">' + (meals.length ? fmt(tot.kcal) + ' kcal · ' + fmt(tot.p) + ' g P' : '') + '</span></button>' +
+        (meals.length ? meals.map((m) => '<div class="row" style="align-items:flex-start;gap:10px"><span class="mut small" style="width:44px;flex:none;padding-top:2px">' + esc(m.time || '') + '</span><span class="grow"><b style="display:block;font-size:15px">' + esc(m.name) + '</b><span class="mut small">' + m.items.map((it) => esc((F[it.food] || { name: '?' }).name) + ' ' + fmt(it.g) + ' g').join(' · ') + '</span></span></div>').join('') :
+          '<button class="btn sm ghost" data-a="newMeal" data-d="' + i + '">' + ico('plus', 16) + 'Ajouter un repas</button>') + '</div>';
+    }).join('');
+    return '<main><h1>Nutrition</h1>' + seg('semaine') +
+      '<div class="card row"><span class="grow"><span class="lab">Moyenne / jour planifié</span><b class="h" style="display:block;font-size:22px;margin-top:4px">' + (nd ? fmt(sum / nd) : '—') + ' <span class="mut small">/ ' + fmt(S.settings.kcal) + ' kcal</span></b></span><a href="#/courses" class="btn sm" style="color:var(--txt)">' + ico('cart', 18) + 'Courses</a></div>' +
+      cards + '</main>';
   }
 
   /* ---------- écran : Courses ---------- */
@@ -297,7 +319,7 @@
     const all = plan.concat(manual);
     const toBuy = all.filter((x) => out[x.key]);
     const row = (x, manualRow) => '<div class="item"><button class="row grow" style="background:none;border:0;padding:0;text-align:left;min-height:44px" data-a="toggleOut" data-k="' + esc(x.key) + '"><span class="check' + (out[x.key] ? ' out' : '') + '"></span><span class="grow"><b style="display:block">' + esc(x.name) + '</b><span class="mut small">' + esc(x.qty) + '</span></span><span class="pill' + (out[x.key] ? ' or' : '') + '">' + (out[x.key] ? 'À racheter' : 'En stock') + '</span></button>' + (manualRow ? '<button class="icon-btn" style="width:40px;height:40px" data-a="delManual" data-id="' + x.id + '" aria-label="Supprimer ' + esc(x.name) + '">' + ico('trash', 18) + '</button>' : '') + '</div>';
-    return '<main><div class="top"><h1>Courses</h1><a href="#/nutrition" class="pill">Nutrition</a></div>' +
+    return '<main><h1>Nutrition</h1>' + seg('courses') +
       '<div class="banner">' + ico('bell', 26) + '<span class="grow"><b style="display:block">' + toBuy.length + ' à racheter</b><span class="small">Rappel chaque ' + DAYS_LONG[S.shopping.day].toLowerCase() + ' à ' + esc(S.shopping.time) + '</span></span><button class="btn sm" data-a="shopSettings">Régler</button></div>' +
       '<form class="row" data-f="addManual" style="gap:8px"><label for="addItem" class="sr">Ajouter un article</label><input id="addItem" name="name" placeholder="Ajouter un article…" autocomplete="off"><button class="icon-btn" style="background:var(--lime);color:#0B0C0F;width:48px;height:46px" aria-label="Ajouter">' + ico('plus', 22, 3) + '</button></form>' +
       (toBuy.length ? '<button class="btn main full" data-a="shopDone">Courses faites · tout remettre en stock</button>' : '') +
@@ -342,7 +364,7 @@
   }
 
   /* ---------- rendu ---------- */
-  const VIEWS = { today: vToday, corps: vCorps, muscles: vMuscles, planning: vPlanning, seance: vSeance, nutrition: vNutrition, courses: vCourses, suivi: vSuivi };
+  const VIEWS = { semaine: vSemaine, today: vToday, corps: vCorps, muscles: vMuscles, planning: vPlanning, seance: vSeance, nutrition: vNutrition, courses: vCourses, suivi: vSuivi };
   function render() {
     const v = VIEWS[route()] || vToday;
     $app.innerHTML = v() + tabs();
@@ -456,6 +478,7 @@
       S.live = null; save(); location.hash = '#/today'; render(); toast(exos.length ? 'Séance terminée · +50 XP' : 'Séance vide, rien enregistré');
     },
     abort() { if (confirm('Abandonner la séance en cours ? Les séries ne seront pas enregistrées.')) { S.live = null; save(); render(); } },
+    openDay(el) { S.ui.nday = +el.dataset.d; save(); location.hash = '#/nutrition'; },
     nday(el) { S.ui.nday = +el.dataset.d; save(); render(); },
     eat(el) { const d = day(); d.eaten[el.dataset.id] = !d.eaten[el.dataset.id]; save(); render(); if (d.eaten[el.dataset.id]) toast('+15 XP'); },
     newMeal(el) { mealSheet(+el.dataset.d); },
