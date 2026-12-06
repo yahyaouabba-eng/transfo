@@ -75,7 +75,7 @@
     const p = S.program.find((x) => x.id === t); return p ? p.name : 'Séance supprimée';
   }
   const tokColor = (t) => (t === 'footing' ? '#B98CFF' : t.indexOf('opt:') === 0 ? '#5AB0FF' : '#C6F432');
-  function tokMuscles(t) { if (!t) return []; if (t.indexOf('opt:') === 0) return t.slice(4).split(','); const p = S.program.find((x) => x.id === t); return p ? p.exos.map((e) => e.muscle) : []; }
+  function tokMuscles(t) { if (!t) return []; if (t.indexOf('opt:') === 0) return t.slice(4).split(','); const p = S.program.find((x) => x.id === t); return p ? p.exos.filter((e) => e.type !== 'bloc').map((e) => e.muscle) : []; }
   function optExos(ms) {
     const out = []; const per = ms.length === 1 ? 3 : ms.length === 2 ? 2 : 1;
     ms.forEach((m) => (D.MUSCLES[m] ? D.MUSCLES[m].exos.slice(0, per) : []).forEach((e) => out.push({ name: e[0], muscle: m, sets: 3, reps: (e[1].split('×')[1] || '10').trim(), rir: '2', rest: 75, why: 'Séance facultative : volume modéré pour bien récupérer.', cues: '' })));
@@ -224,7 +224,7 @@
     const sel = location.hash.split('/')[2] || S.ui.muscle || 'pecs';
     const m = D.MUSCLES[sel] || D.MUSCLES.pecs;
     const inProg = [];
-    S.program.forEach((p) => p.exos.forEach((e) => { if (e.muscle === sel) inProg.push([e.name, p.name, e.sets + ' × ' + e.reps]); }));
+    S.program.forEach((p) => p.exos.forEach((e) => { if (e.muscle === sel && e.type !== 'bloc') inProg.push([e.name, p.name, e.sets + ' × ' + e.reps]); }));
     return '<main><div class="top"><h1>Muscles</h1><a href="#/corps" class="pill">Mannequin</a></div>' +
       '<div class="chips">' + Object.keys(D.MUSCLES).map((k) => '<a href="#/muscles/' + k + '" class="chip' + (k === sel ? ' on' : '') + '" style="display:inline-flex;align-items:center;color:inherit">' + D.MUSCLES[k].name + '</a>').join('') + '</div>' +
       '<div class="card col"><h2 style="font-size:24px">' + m.name + '</h2><div class="mut">' + m.role + '</div>' +
@@ -250,7 +250,7 @@
       (mod ? '<button class="btn ghost full" data-a="resetWeek">Revenir à la semaine type</button>' : '') +
       '<div class="top"><h2>Mes séances</h2><button class="btn sm" data-a="newSession">' + ico('plus', 18) + 'Nouvelle</button></div>' +
       (S.program.length ? S.program.map((p) => '<button class="card row" data-a="viewSession" data-id="' + p.id + '" style="text-align:left"><span class="grow"><b style="display:block">' + esc(p.name) + '</b><span class="mut small">' + p.exos.length + ' exercices · ' + p.exos.map((e) => esc(e.name)).slice(0, 3).join(' · ') + '…</span></span></button>').join('') : '') +
-      '<button class="btn ' + (S.program.length ? 'ghost' : 'main') + ' full" data-a="loadTemplate">' + (S.program.length ? 'Recharger le programme v1' : 'Charger mon programme (4 séances)') + '</button>' +
+      '<button class="btn ' + (S.program.length && S.progVersion === 2 ? 'ghost' : 'main') + ' full" data-a="loadTemplate">' + (!S.program.length ? 'Charger mon programme (4 séances)' : S.progVersion !== 2 ? 'Passer au programme v2 (hybride)' : 'Recharger le programme v2') + '</button>' +
       '</main>';
   }
 
@@ -262,7 +262,12 @@
       const sug = todays.find((x) => x !== 'footing' && x.indexOf('opt:') !== 0) || null;
       return '<main><h1>Séance</h1><div class="lab">Choisis ta séance</div>' + S.program.map((p) => '<button class="card row" data-a="start" data-id="' + p.id + '" style="text-align:left;' + (p.id === sug ? 'border:2px solid var(--lime)' : '') + '"><span class="grow"><b style="display:block;font-size:18px">' + esc(p.name) + '</b><span class="mut small">' + p.exos.length + ' exercices</span></span>' + (p.id === sug ? '<span class="pill lime">Prévue</span>' : '') + '</button>').join('') + '</main>';
     }
-    const L = S.live, ex = L.exos[L.i], tg = target(ex), lp = lastPerf(ex.name);
+    const L = S.live, ex = L.exos[L.i];
+    if (ex.type === 'bloc') return '<main><div class="lab">' + esc(L.name) + ' · ' + (L.i + 1) + '/' + L.exos.length + '</div><h1 style="font-size:26px">' + esc(ex.name) + '</h1>' +
+      '<div class="card col" style="border-color:#5AB0FF"><span class="pill" style="align-self:flex-start;color:#8EC8FF">' + esc(ex.reps) + '</span><div style="line-height:1.6;font-size:16px">' + esc(ex.cues) + '</div><div class="mut small">' + esc(ex.why || '') + '</div></div>' +
+      '<button class="btn main big full" data-a="nextEx">' + (L.i < L.exos.length - 1 ? 'C’est fait · suivant' : 'Terminer la séance · +50 XP') + '</button>' +
+      '<div class="grid2" style="gap:8px"><button class="btn sm ghost" data-a="prevEx"' + (L.i === 0 ? ' disabled' : '') + '>Préc.</button><button class="btn sm ghost" data-a="abort">Arrêter</button></div></main>';
+    const tg = target(ex), lp = lastPerf(ex.name);
     const cur = ex.done.length;
     const kg = L.kg != null ? L.kg : (tg.kg != null ? tg.kg : (lp ? lp.best.kg : 20));
     const reps = L.reps != null ? L.reps : (parseInt(String(tg.reps).split('-')[0], 10) || 8);
@@ -449,14 +454,14 @@
     save(); if (dl) toast('Semaine allégée : 1 série de moins, RIR 3');
   }
   function exSheet(e) {
-    sheet('<h2>' + esc(e.name) + '</h2><div class="row" style="flex-wrap:wrap;gap:6px"><span class="pill lime">' + e.sets + ' × ' + esc(e.reps) + '</span>' + (e.rir && e.rir !== '-' ? '<span class="pill">RIR ' + esc(e.rir) + '</span>' : '') + (e.rest ? '<span class="pill">Repos ' + mmss(e.rest) + '</span>' : '') + (D.MUSCLES[e.muscle] ? '<a href="#/muscles/' + e.muscle + '" class="pill" style="color:#FF8A7A">' + D.MUSCLES[e.muscle].name + '</a>' : '') + '</div>' +
+    sheet('<h2>' + esc(e.name) + '</h2><div class="row" style="flex-wrap:wrap;gap:6px"><span class="pill lime">' + (e.type === 'bloc' ? esc(e.reps) : e.sets + ' × ' + esc(e.reps)) + '</span>' + (e.rir && e.rir !== '-' ? '<span class="pill">RIR ' + esc(e.rir) + '</span>' : '') + (e.rest ? '<span class="pill">Repos ' + mmss(e.rest) + '</span>' : '') + (D.MUSCLES[e.muscle] ? '<a href="#/muscles/' + e.muscle + '" class="pill" style="color:#FF8A7A">' + D.MUSCLES[e.muscle].name + '</a>' : '') + '</div>' +
       (e.target ? '<div><span class="lab">Cible</span><div>' + esc(e.target) + '</div></div>' : '') + (e.why ? '<div><span class="lab">Pourquoi</span><div>' + esc(e.why) + '</div></div>' : '') + (e.cues ? '<div><span class="lab">Consignes</span><div style="line-height:1.55">' + esc(e.cues) + '</div></div>' : '') +
       '<div class="mut small">RIR = répétitions en réserve. RIR 2 : tu t’arrêtes quand il t’en reste 2 propres.</div><button class="btn full" data-a="closeSheet">OK</button>');
   }
   function sessionView(id) {
     const p = S.program.find((x) => x.id === id); if (!p) return;
     sheet('<div class="top"><h2>' + esc(p.name) + '</h2><button class="btn sm" data-a="editSession" data-id="' + p.id + '">Modifier</button></div>' +
-      p.exos.map((e, i) => '<div class="card col" style="gap:6px;padding:12px"><div class="top"><b>' + (i + 1) + '. ' + esc(e.name) + '</b><span class="pill lime">' + e.sets + ' × ' + esc(e.reps) + '</span></div><div class="mut small">' + (e.rir && e.rir !== '-' ? 'RIR ' + esc(e.rir) + ' · ' : '') + (e.rest ? 'repos ' + mmss(e.rest) + ' · ' : '') + esc(e.target || (D.MUSCLES[e.muscle] || {}).name || '') + '</div>' + (e.why ? '<div class="small">' + esc(e.why) + '</div>' : '') + (e.cues ? '<div class="small mut" style="line-height:1.5">' + esc(e.cues) + '</div>' : '') + '</div>').join('') +
+      p.exos.map((e, i) => '<div class="card col" style="gap:6px;padding:12px"><div class="top"><b>' + (i + 1) + '. ' + esc(e.name) + '</b><span class="pill lime">' + (e.type === 'bloc' ? esc(e.reps) : e.sets + ' × ' + esc(e.reps)) + '</span></div><div class="mut small">' + (e.rir && e.rir !== '-' ? 'RIR ' + esc(e.rir) + ' · ' : '') + (e.rest ? 'repos ' + mmss(e.rest) + ' · ' : '') + esc(e.target || (D.MUSCLES[e.muscle] || {}).name || '') + '</div>' + (e.why ? '<div class="small">' + esc(e.why) + '</div>' : '') + (e.cues ? '<div class="small mut" style="line-height:1.5">' + esc(e.cues) + '</div>' : '') + '</div>').join('') +
       '<button class="btn main full" data-a="startTok" data-t="' + p.id + '">Démarrer cette séance</button>');
   }
   function dayPlan(i) {
@@ -546,19 +551,24 @@
     editSession(el) { sessionSheet(el.dataset.id); },
     delSession(el) { if (!confirm('Supprimer cette séance ?')) return; const id = el.dataset.id; S.program = S.program.filter((p) => p.id !== id); const strip = (w) => { for (let i = 0; i < 7; i++) w[i] = (w[i] || []).filter((x) => x !== id); }; strip(S.week); Object.values(S.over).forEach(strip); save(); closeSheet(); render(); },
     loadTemplate() {
-      if (S.program.length && !confirm('Remplacer ton programme actuel par le programme v1 ? Ton historique de séances est conservé.')) return;
+      if (S.program.length && !confirm('Remplacer ton programme actuel par le programme v2 ? Ton historique de séances est conservé.')) return;
       const ids = {};
-      S.program = D.PROGRAM_TEMPLATE.map((p) => { const id = uid(); ids[p.key] = id; return { id, name: p.name, exos: p.exos.map((e) => ({ name: e.n, muscle: e.m, sets: e.s, reps: e.r, rir: e.rir, rest: e.rest, target: e.t, why: e.why, cues: e.cues })) }; });
+      S.program = D.PROGRAM_TEMPLATE.map((p) => { const id = uid(); ids[p.key] = id; return { id, name: p.name, exos: p.exos.map((e) => ({ type: e.type, name: e.n, muscle: e.m, sets: e.s, reps: e.r, rir: e.rir, rest: e.rest, target: e.t, why: e.why, cues: e.cues })) }; });
       for (let i = 0; i < 7; i++) S.week[i] = (D.WEEK_TEMPLATE[i] || []).map((k) => ids[k] || k);
       S.over = {};
-      S.settings.start = today() < '2026-12-07' ? '2026-12-07' : monday();
+      S.settings.start = today() < '2026-12-07' ? '2026-12-07' : monday(); S.progVersion = 2;
       save(); render(); toast('Programme chargé');
     },
     start(el) { const p = S.program.find((x) => x.id === el.dataset.id); startLive(p.id, p.name, p.exos); render(); },
     kg(el) { const L = S.live, ex = L.exos[L.i], tg = target(ex), lp = lastPerf(ex.name); const base = L.kg != null ? L.kg : (tg.kg != null ? tg.kg : (lp ? lp.best.kg : 20)); L.kg = Math.max(0, base + parseNum(el.dataset.d)); save(); render(); },
     reps(el) { const L = S.live, ex = L.exos[L.i], tg = target(ex); const base = L.reps != null ? L.reps : (parseInt(String(tg.reps).split('-')[0], 10) || 8); L.reps = Math.max(1, base + parseInt(el.dataset.d, 10)); save(); render(); },
     validateSet() {
-      const L = S.live, ex = L.exos[L.i], tg = target(ex), lp = lastPerf(ex.name);
+      const L = S.live, ex = L.exos[L.i];
+    if (ex.type === 'bloc') return '<main><div class="lab">' + esc(L.name) + ' · ' + (L.i + 1) + '/' + L.exos.length + '</div><h1 style="font-size:26px">' + esc(ex.name) + '</h1>' +
+      '<div class="card col" style="border-color:#5AB0FF"><span class="pill" style="align-self:flex-start;color:#8EC8FF">' + esc(ex.reps) + '</span><div style="line-height:1.6;font-size:16px">' + esc(ex.cues) + '</div><div class="mut small">' + esc(ex.why || '') + '</div></div>' +
+      '<button class="btn main big full" data-a="nextEx">' + (L.i < L.exos.length - 1 ? 'C’est fait · suivant' : 'Terminer la séance · +50 XP') + '</button>' +
+      '<div class="grid2" style="gap:8px"><button class="btn sm ghost" data-a="prevEx"' + (L.i === 0 ? ' disabled' : '') + '>Préc.</button><button class="btn sm ghost" data-a="abort">Arrêter</button></div></main>';
+    const tg = target(ex), lp = lastPerf(ex.name);
       const kg = L.kg != null ? L.kg : (tg.kg != null ? tg.kg : (lp ? lp.best.kg : 20));
       const reps = L.reps != null ? L.reps : (parseInt(String(tg.reps).split('-')[0], 10) || 8);
       const best = Math.max(bestEver(ex.name), ...ex.done.map((s) => s.kg * (1 + s.reps / 30)));
@@ -575,7 +585,7 @@
     nextEx() {
       const L = S.live; L.kg = L.reps = null; L.restEnd = null;
       if (L.i < L.exos.length - 1) { L.i++; save(); render(); window.scrollTo(0, 0); return; }
-      const exos = L.exos.filter((e) => e.done.length).map((e) => ({ name: e.name, muscle: e.muscle, sets: e.done.map((s) => ({ kg: s.kg, reps: s.reps })) }));
+      const exos = L.exos.filter((e) => e.done.length && e.type !== 'bloc').map((e) => ({ name: e.name, muscle: e.muscle, sets: e.done.map((s) => ({ kg: s.kg, reps: s.reps })) }));
       const prs = L.exos.reduce((s, e) => s + e.done.filter((x) => x.pr).length, 0);
       if (exos.length) { S.history.push({ date: today(), pid: L.pid, name: L.name, exos, prs, min: Math.round((Date.now() - L.started) / 60000) }); const dd = day(); dd.done = dd.done || {}; dd.done[L.pid] = true; }
       S.live = null; save(); location.hash = '#/today'; render(); toast(exos.length ? 'Séance terminée · +50 XP' : 'Séance vide, rien enregistré');
