@@ -250,7 +250,7 @@
       (mod ? '<button class="btn ghost full" data-a="resetWeek">Revenir à la semaine type</button>' : '') +
       '<div class="top"><h2>Mes séances</h2><button class="btn sm" data-a="newSession">' + ico('plus', 18) + 'Nouvelle</button></div>' +
       (S.program.length ? S.program.map((p) => '<button class="card row" data-a="viewSession" data-id="' + p.id + '" style="text-align:left"><span class="grow"><b style="display:block">' + esc(p.name) + '</b><span class="mut small">' + p.exos.length + ' exercices · ' + p.exos.map((e) => esc(e.name)).slice(0, 3).join(' · ') + '…</span></span></button>').join('') : '') +
-      '<button class="btn ' + (S.program.length && S.progVersion === 2 ? 'ghost' : 'main') + ' full" data-a="loadTemplate">' + (!S.program.length ? 'Charger mon programme (4 séances)' : S.progVersion !== 2 ? 'Passer au programme v2 (hybride)' : 'Recharger le programme v2') + '</button>' +
+      '<button class="btn ' + (S.program.length && S.progVersion === D.PROGRAM_VERSION ? 'ghost' : 'main') + ' full" data-a="loadTemplate">' + (!S.program.length ? 'Charger mon programme (4 séances)' : S.progVersion !== D.PROGRAM_VERSION ? 'Passer au ' + D.PROGRAM_LABEL : 'Recharger le ' + D.PROGRAM_LABEL) + '</button>' +
       '</main>';
   }
 
@@ -530,7 +530,7 @@
       sheet('<h2>Footing de reprise</h2>' +
         '<div class="grid2"><div class="card" style="padding:12px"><div class="lab">Durée</div><b class="h" style="font-size:20px">30-40 min</b></div><div class="card" style="padding:12px"><div class="lab">Intensité</div><b class="h" style="font-size:20px">Facile (Z2)</b></div></div>' +
         '<div class="col small" style="gap:8px;line-height:1.55">' +
-        '<div><b>Quand :</b> le week-end, de préférence le matin ou en fin d’après-midi.</div>' +
+        '<div><b>Quand :</b> le dimanche. <b>Optionnel</b> selon ton énergie : si tu es fatigué, remplace par 45 min de marche.</div>' +
         '<div><b>Allure :</b> tu dois pouvoir parler en phrases complètes. Si tu es essoufflé, ralentis ou marche.</div>' +
         '<div><b>Déroulé :</b> 5 min de marche rapide, puis la course, puis 5 min de marche pour finir.</div>' +
         '<div><b>Semaines 1-2 :</b> 25-30 min en alternant 4 min de course / 1 min de marche si besoin.</div>' +
@@ -551,12 +551,12 @@
     editSession(el) { sessionSheet(el.dataset.id); },
     delSession(el) { if (!confirm('Supprimer cette séance ?')) return; const id = el.dataset.id; S.program = S.program.filter((p) => p.id !== id); const strip = (w) => { for (let i = 0; i < 7; i++) w[i] = (w[i] || []).filter((x) => x !== id); }; strip(S.week); Object.values(S.over).forEach(strip); save(); closeSheet(); render(); },
     loadTemplate() {
-      if (S.program.length && !confirm('Remplacer ton programme actuel par le programme v2 ? Ton historique de séances est conservé.')) return;
+      if (S.program.length && !confirm('Remplacer ton programme actuel par le ' + D.PROGRAM_LABEL + ' ? Ton historique de séances est conservé.')) return;
       const ids = {};
       S.program = D.PROGRAM_TEMPLATE.map((p) => { const id = uid(); ids[p.key] = id; return { id, name: p.name, exos: p.exos.map((e) => ({ type: e.type, name: e.n, muscle: e.m, sets: e.s, reps: e.r, rir: e.rir, rest: e.rest, target: e.t, why: e.why, cues: e.cues })) }; });
       for (let i = 0; i < 7; i++) S.week[i] = (D.WEEK_TEMPLATE[i] || []).map((k) => ids[k] || k);
       S.over = {};
-      S.settings.start = today() < '2026-12-07' ? '2026-12-07' : monday(); S.progVersion = 2;
+      S.settings.start = today() < '2026-12-07' ? '2026-12-07' : monday(); S.progVersion = D.PROGRAM_VERSION;
       save(); render(); toast('Programme chargé');
     },
     start(el) { const p = S.program.find((x) => x.id === el.dataset.id); startLive(p.id, p.name, p.exos); render(); },

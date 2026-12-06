@@ -161,10 +161,20 @@ window.TF_DATA = (function () {
       { n: 'Leg curl', m: 'ischios', s: 3, r: '10-12', rir: '1', rest: 75, t: 'Ischios', why: 'Prévention des blessures aux ischios.', cues: 'Descente contrôlée en 3 s.' },
       { n: 'Suitcase carry', m: 'obliques', s: 3, r: '20 m / côté', rir: '-', rest: 60, t: 'Obliques, gainage', why: 'Gainage anti-inclinaison, utile au quotidien et en course.', cues: 'Une seule kettlebell lourde d’un côté, reste parfaitement droit en marchant.' },
       { type: 'bloc', n: 'Finisher AMRAP 10 min', m: 'fessiers', s: 1, r: '10 min', rir: '-', rest: 0, t: 'Tout le corps, cardio', why: 'Condition physique « CrossFit-like » sans excès.', cues: 'Le plus de tours possible en 10 min : 10 kettlebell swings, 10 goblet squats, 200 m de rameur. Note ton nombre de tours. Si le sled est dispo : 6 × 20 m de poussée à la place.' }
+    ] },
+    { key: 'athlete', name: 'Athlète · Circuit léger', exos: [
+      { type: 'bloc', n: 'Échauffement + mobilité (8 min)', m: 'fessiers', s: 1, r: '8 min', rir: '-', rest: 0, t: 'Hanches, épaules, chevilles', why: 'Séance légère : on bouge, on transpire, sans charge lourde pour bien récupérer.', cues: '3 min de rameur facile. Puis 2 tours : 10 squats poids du corps, 10 rotations d’épaules au bâton, 8 fentes arrière par jambe, 20 s de planche.' },
+      { type: 'bloc', n: 'Circuit 4 tours (≈ 20 min)', m: 'fessiers', s: 1, r: '4 tours', rir: '-', rest: 0, t: 'Tout le corps, cardio', why: 'Cardio-muscu : condition physique et dépense calorique, sans fatiguer les gros muscles pour les séances lourdes.', cues: 'Enchaîne sans pause, puis 90 s de repos entre les tours : 15 kettlebell swings (charge moyenne), 250 m de rameur, 10 rowings TRX, 10 pompes, 30 s de mountain climbers.' },
+      { n: 'Curl marteau haltères', m: 'biceps', s: 2, r: '12-15', rir: '2', rest: 60, t: 'Biceps, brachial, avant-bras', why: 'Un peu de volume pour les bras, léger.', cues: 'Paumes face à face, coudes fixes, descente contrôlée.' },
+      { n: 'Pompes diamant', m: 'triceps', s: 2, r: 'max -2', rir: '2', rest: 60, t: 'Triceps, pecs', why: 'Triceps au poids du corps.', cues: 'Mains rapprochées sous la poitrine, coudes le long du corps. Arrête-toi 2 reps avant l’échec.' },
+      { n: 'Roue abdominale', m: 'abdos', s: 3, r: '8-10', rir: '2', rest: 60, t: 'Abdos, gainage', why: 'Abdos solides et ventre gainé.', cues: 'À genoux, dos rond léger, avance tant que le bas du dos ne se creuse pas. Reviens en contractant les abdos.' },
+      { n: 'Gainage latéral', m: 'obliques', s: 2, r: '30 s / côté', rir: '-', rest: 30, t: 'Obliques', why: 'Taille gainée, tronc stable.', cues: 'Corps aligné, hanches hautes, respire normalement.' },
+      { type: 'bloc', n: 'Retour au calme + étirements (5 min)', m: 'ischios', s: 1, r: '5 min', rir: '-', rest: 0, t: 'Mobilité', why: 'Récupération et souplesse.', cues: '30 s par position : fléchisseurs de hanche (fente basse), ischios, pectoraux contre un mur, dorsaux (suspension ou étirement à la barre), mollets.' }
     ] }
   ];
   // Semaine type : 3 séances en semaine + 1 le week-end + footing. Index 0 = lundi.
-  const WEEK_TEMPLATE = { 0: ['haut_force'], 1: ['bas_force'], 2: [], 3: ['haut_v'], 4: [], 5: ['bas_ath'], 6: ['footing'] };
+  const WEEK_TEMPLATE = { 0: ['haut_force'], 1: ['bas_force'], 2: [], 3: ['haut_v'], 4: ['athlete'], 5: ['bas_ath'], 6: ['footing'] };
+  const PROGRAM_VERSION = 3, PROGRAM_LABEL = 'programme v2 · 5 séances';
 
   // kcal, P, G, L pour 100 g cru ; cook = poids cuit / poids cru ; unit = poids d'une unité (g) si pertinent
   const FOODS = {
@@ -215,5 +225,5 @@ window.TF_DATA = (function () {
     { id: 'photo', name: '1re photo', test: (s, c) => c.photos >= 1 }
   ];
 
-  return { MUSCLES, PROGRAM_TEMPLATE, WEEK_TEMPLATE, FOODS, MEAL_PLAN, LEVELS, BADGES };
+  return { MUSCLES, PROGRAM_TEMPLATE, WEEK_TEMPLATE, PROGRAM_VERSION, PROGRAM_LABEL, FOODS, MEAL_PLAN, LEVELS, BADGES };
 })();
